@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>JS Playground — Animated 3D Website Model</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --muted:#9aa7c0;
+      --accent:#ff3b3f;
+      --glass: rgba(255,255,255,0.04);
+      --glass-2: rgba(255,255,255,0.03);
+      --glass-border: rgba(255,255,255,0.06);
+      --glass-soft: rgba(255,255,255,0.02);
+      --white: #ecf2ff;
+      --glass-blur: 8px;
+      --ease: cubic-bezier(.2,.9,.3,1);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;color:var(--white);background:
+      radial-gradient(1000px 600px at 10% 10%, rgba(48,60,90,0.18), transparent 10%),
+      radial-gradient(800px 500px at 90% 70%, rgba(200,60,80,0.06), transparent 12%),
+      linear-gradient(180deg,var(--bg),#07101b 70%); -webkit-font-smoothing:antialiased}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--glass-border);backdrop-filter: blur(var(--glass-blur));position:sticky;top:0;z-index:30}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{
+      width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,#ff7a7d,var(--accent));display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,0.5);
+      transform:translateZ(20px); /* micro 3d pop */
+    }
+    h1{font-size:18px;margin:0}
+    header p{margin:0;color:var(--muted);font-size:13px}
+    nav.top-controls{display:flex;gap:8px;align-items:center}
+    .nav-btn{
+      background:transparent;border:1px solid var(--glass-border);padding:8px 12px;border-radius:10px;color:var(--white);
+      cursor:pointer;transition:all .25s var(--ease);font-weight:600;font-size:14px;
+    }
+    .nav-btn:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,0.4)}
+    .container{display:grid;grid-template-columns:420px 1fr;gap:28px;padding:28px;align-items:start}
+    /* left column - 3D model + menu */
+    .left{
+      position:relative;
+      min-height:520px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+      border-radius:14px;padding:20px;border:1px solid var(--glass-border);
+      box-shadow:0 6px 40px rgba(2,6,23,0.6);
+      overflow:hidden;
+    }
+    .cube-wrap{perspective:1200px;height:340px;display:flex;align-items:center;justify-content:center}
+    /* 3D cube */
+    .cube{
+      width:220px;height:220px;position:relative;transform-style:preserve-3d;animation:slow-rotate 8s linear infinite;
+      transition: transform .6s var(--ease);
+    }
+    .cube:hover{animation-play-state:paused;transform:rotateX(10deg) rotateY(10deg) scale(1.03)}
+    .face{
+      position:absolute;inset:0;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:#fff;
+      backface-visibility:hidden;border:1px solid rgba(255,255,255,0.06);overflow:hidden
+    }
+    .face img{width:100%;height:100%;object-fit:cover;display:block}
+    .f-front{transform:translateZ(110px)}
+    .f-back{transform:rotateY(180deg) translateZ(110px)}
+    .f-right{transform:rotateY(90deg) translateZ(110px)}
+    .f-left{transform:rotateY(-90deg) translateZ(110px)}
+    .f-top{transform:rotateX(90deg) translateZ(110px)}
+    .f-bottom{transform:rotateX(-90deg) translateZ(110px)}
+    @keyframes slow-rotate{0%{transform:rotateX(-12deg) rotateY(0)}50%{transform:rotateX(12deg) rotateY(180deg)}100%{transform:rotateX(-12deg) rotateY(360deg)}}
+
+    /* right column - content card */
+    .right{min-height:520px}
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:14px;padding:18px;border:1px solid var(--glass-border);backdrop-filter: blur(var(--glass-blur));
+      box-shadow: 0 8px 40px rgba(2,6,23,0.6);
+    }
+
+    .tabs{display:flex;gap:8px;margin-bottom:16px}
+    .tab{flex:1;padding:10px 12px;border-radius:10px;border:1px solid transparent;background:var(--glass-soft);cursor:pointer;text-align:center;font-weight:700}
+    .tab.active{background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid var(--glass-border);box-shadow:0 10px 30px rgba(2,6,23,0.5)}
+    .section{display:none;animation:fadeIn .36s var(--ease) both}
+    .section.active{display:block}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+    /* YouTube mini */
+    .yt-area{display:flex;flex-direction:column;align-items:center;gap:12px}
+    video{width:100%;max-width:680px;border-radius:10px;outline:3px solid rgba(255,255,255,0.02)}
+    .controls{display:flex;gap:10px;align-items:center}
+    .btn{padding:10px 14px;border-radius:10px;border:none;background:linear-gradient(180deg,#1f2937,#111827);color:var(--white);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.5)}
+    .like{background:linear-gradient(90deg,#ff6e6e,#ff3b3f);font-weight:800}
+
+    /* Instagram mini */
+    .post{width:360px;margin:0 auto;border-radius:12px;overflow:hidden;border:1px solid var(--glass-border);background:linear-gradient(180deg,#071228,#07121a)}
+    .post img{width:100%;display:block}
+    .comment-area{padding:12px;text-align:left}
+    .comment-list{max-height:140px;overflow:auto;gap:8px;display:flex;flex-direction:column}
+    .comment{padding:8px;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,0.015),transparent);font-size:14px}
+
+    /* Netflix mini */
+    .netflix{padding:8px}
+    .search{display:flex;justify-content:center;margin-bottom:14px}
+    .search input{padding:12px 14px;border-radius:12px;width:60%;border:1px solid var(--glass-border);background:transparent;color:var(--white)}
+    .movies{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+    .movie{padding:10px;border-radius:10px;text-align:center;background:linear-gradient(180deg,#0b1116,#07121a);border:1px solid var(--glass-border)}
+
+    /* footer */
+    footer{padding:18px;text-align:center;color:var(--muted);font-size:13px}
+
+    /* responsive */
+    @media (max-width:980px){
+      .container{grid-template-columns:1fr;padding:16px}
+      .left{order:2}
+      .right{order:1}
+      video{max-width:100%}
+      .cube{width:160px;height:160px}
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="logo">JS</div>
+      <div>
+        <h1>JS Playground</h1>
+        <p>Animated website model — YouTube · Instagram · Netflix</p>
+      </div>
+    </div>
+
+    <nav class="top-controls">
+      <button class="nav-btn" id="homeBtn">Home</button>
+      <button class="nav-btn" id="docsBtn">How it works</button>
+      <button class="nav-btn" onclick="resetAll()">Reset demo</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <aside class="left card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <strong style="letter-spacing:0.6px">3D Showcase</strong>
+        <small style="color:var(--muted)">Hover cube to pause rotation</small>
+      </div>
+
+      <div class="cube-wrap" aria-hidden="true">
+        <div class="cube" id="cube">
+          <!-- faces: front = YouTube thumbnail, right = Instagram, back = Netflix, left/top/bottom decorative -->
+          <div class="face f-front"><img src="https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=6c69d9d4b2f5b3fb2d6573f8ae9b6e6e" alt="thumb"></div>
+          <div class="face f-back"><img src="https://images.unsplash.com/photo-1501594907352-04cda38ebc29?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=5b3c9b0a73b1a8b8f2c4a6f5d3e9f3e7" alt="thumb"></div>
+          <div class="face f-right"><img src="https://images.unsplash.com/photo-1511988617509-a57c8a288659?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=2a9b9c1d9a4c3f0c8e4f7b1c7d5d5b9b" alt="thumb"></div>
+          <div class="face f-left"><img src="data:image/png;base64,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" alt="thumb"></div>
+          <div class="face f-top" style="display:flex;align-items:center;justify-content:center;font-size:14px">Explore</div>
+          <div class="face f-bottom" style="display:flex;align-items:center;justify-content:center;font-size:14px">Interact</div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="nav-btn" onclick="showTab('youtube')">Open YouTube</button>
+        <button class="nav-btn" onclick="showTab('instagram')">Open Instagram</button>
+        <button class="nav-btn" onclick="showTab('netflix')">Open Netflix</button>
+      </div>
+
+      <div style="margin-top:18px;color:var(--muted);font-size:13px">
+        <p><strong>Tip:</strong> Hover the cube to pause rotation. Click the buttons to jump to a demo.</p>
+      </div>
+    </aside>
+
+    <section class="right">
+      <div class="card">
+        <div class="tabs" role="tablist" aria-label="App tabs">
+          <div class="tab active" id="tab-youtube" onclick="showTab('youtube')" role="tab">🎬 YouTube</div>
+          <div class="tab" id="tab-instagram" onclick="showTab('instagram')" role="tab">📸 Instagram</div>
+          <div class="tab" id="tab-netflix" onclick="showTab('netflix')" role="tab">🎥 Netflix</div>
+        </div>
+
+        <!-- YouTube section -->
+        <div id="youtube" class="section active">
+          <h2 style="margin-top:0">YouTube Mini — Video Controls & Like</h2>
+          <div class="yt-area">
+            <video id="video" src="https://www.w3schools.com/html/mov_bbb.mp4" controls></video>
+            <div class="controls">
+              <button class="btn" onclick="playPause()">Play / Pause</button>
+              <button class="btn like" onclick="likeVideo()">❤️ Like <span id="count" style="margin-left:8px">0</span></button>
+              <button class="btn" onclick="skip(5)">+5s</button>
+              <button class="btn" onclick="skip(-5)">-5s</button>
+            </div>
+            <small style="color:var(--muted)">This area shows how JS controls media playback and updates the DOM (like counts, time jumps).</small>
+          </div>
+        </div>
+
+        <!-- Instagram section -->
+        <div id="instagram" class="section">
+          <h2 style="margin-top:0">Instagram Mini — Post & Comments</h2>
+          <div class="post" aria-live="polite">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQs7679r1ImEwUiGN7CDlPEPMm7ciE_NH6oOzB-43QPPkpU1mlB91zvRZ_ipI-9zLG1Wms&usqp=CAU" alt="post image">
+            <div class="comment-area">
+              <div class="comment-list" id="comments"></div>
+              <div style="display:flex;gap:8px;margin-top:10px">
+                <input id="commentInput" placeholder="Add a comment..." style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--glass-border);background:transparent;color:var(--white)">
+                <button class="btn" onclick="addComment()">Post</button>
+              </div>
+            </div>
+          </div>
+          <small style="color:var(--muted);display:block;margin-top:10px">Students can type and see DOM nodes created dynamically (comments).</small>
+        </div>
+
+        <!-- Netflix section -->
+        <div id="netflix" class="section">
+          <h2 style="margin-top:0">Netflix Mini — Movie Grid & Search</h2>
+          <div class="netflix">
+            <div class="search">
+              <input id="search" placeholder="Search movies..." onkeyup="searchMovie()" aria-label="Search movies">
+            </div>
+            <div class="movies" id="movies">
+              <div class="movie">Inception</div>
+              <div class="movie">Avengers</div>
+              <div class="movie">Interstellar</div>
+              <div class="movie">The Dark Knight</div>
+              <div class="movie">Spider-Man</div>
+              <div class="movie">Parasite</div>
+              <div class="movie">The Matrix</div>
+              <div class="movie">Tenet</div>
+              <div class="movie">Joker</div>
+            </div>
+          </div>
+          <small style="color:var(--muted);display:block;margin-top:10px">Search filters the grid instantly — a great example of listening to events and updating UI.</small>
+        </div>
+      </div>
+
+      <div style="margin-top:16px" class="card">
+        <h3 style="margin:6px 0">Live Preview Controls</h3>
+        <p style="color:var(--muted)">Use these to highlight JS-driven changes programmatically.</p>
+        <div style="display:flex;gap:8px">
+          <button class="nav-btn" onclick="simulateLike()">Simulate Like</button>
+          <button class="nav-btn" onclick="simulateComment()">Simulate Comment</button>
+          <button class="nav-btn" onclick="shuffleMovies()">Shuffle Movies</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    IPCS GLOBAL TVM JAVASCRIPT WORKSHOP
+  </footer>
+
+  <script>
+    /* Navigation / Tabs */
+    function clearTabs(){
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    }
+    function showTab(id){
+      // set active tab button
+      clearTabs();
+      document.getElementById('tab-' + id).classList.add('active');
+      document.getElementById(id).classList.add('active');
+      // gentle focus for accessibility
+      document.getElementById(id).scrollIntoView({behavior:'smooth',block:'center'});
+    }
+
+    // Home / docs buttons
+    document.getElementById('homeBtn').addEventListener('click', ()=> { window.scrollTo({top:0,behavior:'smooth'}) });
+    document.getElementById('docsBtn').addEventListener('click', ()=> { alert("This demo shows:\n• JS controlling media (video)\n• Dynamic DOM changes (comments, likes)\n• Live filtering (search)\n• CSS 3D presentation (rotating cube)\n\nUse the 'Simulate' buttons to trigger actions programmatically.") });
+
+    /* YouTube Mini */
+    const video = document.getElementById('video');
+    let likeCount = 0;
+    function playPause(){
+      if(video.paused) video.play(); else video.pause();
+    }
+    function likeVideo(){
+      likeCount++;
+      document.getElementById('count').innerText = likeCount;
+      // small animation feedback
+      const el = document.querySelector('.like');
+      el.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:360,easing:'ease-out'});
+    }
+    function skip(sec){
+      video.currentTime = Math.max(0, Math.min(video.duration || 9999, video.currentTime + sec));
+    }
+
+    /* Instagram Mini */
+    function addComment(text){
+      // allow both programmatic call and user input click
+      const input = document.getElementById('commentInput');
+      let value = text || input.value;
+      if(!value || !value.trim()) return;
+      const list = document.getElementById('comments');
+      const p = document.createElement('div');
+      p.className = 'comment';
+      // create name + time to make it look real
+      const name = document.createElement('strong');
+      name.innerText = 'Student';
+      name.style.marginRight = '8px';
+      const small = document.createElement('span');
+      small.style.color = 'var(--muted)';
+      small.style.fontSize = '12px';
+      small.style.marginLeft = '8px';
+      small.innerText = new Date().toLocaleTimeString();
+      const txt = document.createElement('div');
+      txt.innerText = value;
+      p.appendChild(name);
+      p.appendChild(txt);
+      p.appendChild(small);
+      list.prepend(p);
+      if(!text) input.value = '';
+      // subtle entrance
+      p.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:300,easing:'ease-out'});
+    }
+
+    /* Netflix Mini */
+    function searchMovie(){
+      const q = document.getElementById('search').value.toLowerCase();
+      document.querySelectorAll('#movies .movie').forEach(m=>{
+        m.style.display = m.innerText.toLowerCase().includes(q) ? 'block' : 'none';
+      });
+    }
+
+    /* Live preview utilities */
+    function simulateLike(){ showTab('youtube'); likeVideo(); }
+    function simulateComment(){ showTab('instagram'); addComment('Nice demo! This is cool.'); }
+    function shuffleMovies(){
+      showTab('netflix');
+      const container = document.getElementById('movies');
+      // random shuffle nodes
+      for(let i=container.children.length; i>=0; i--){
+        container.appendChild(container.children[Math.random()*i | 0]);
+      }
+      // flash
+      container.animate([{transform:'scale(1)'},{transform:'scale(1.02)'},{transform:'scale(1)'}],{duration:420});
+    }
+
+    /* Reset demo state */
+    function resetAll(){
+      likeCount = 0; document.getElementById('count').innerText = likeCount;
+      document.getElementById('comments').innerHTML = '';
+      document.getElementById('search').value = '';
+      document.querySelectorAll('#movies .movie').forEach(m=>m.style.display='block');
+      alert('Demo reset');
+    }
+
+    /* Cube behavior: click faces to open respective demos */
+    const cube = document.getElementById('cube');
+    // map face clicks (we'll treat front=YouTube, right=Instagram, back=Netflix)
+    cube.querySelectorAll('.face').forEach((face, idx)=>{
+      face.style.cursor = 'pointer';
+      face.addEventListener('click', (e)=>{
+        // simple mapping by class
+        if(face.classList.contains('f-front')) showTab('youtube');
+        else if(face.classList.contains('f-right')) showTab('instagram');
+        else if(face.classList.contains('f-back')) showTab('netflix');
+        else {
+          // gently nudge cube
+          cube.animate([{transform:'rotateX(-8deg) rotateY(0deg)'},{transform:'rotateX(8deg) rotateY(12deg)'},{transform:'none'}],{duration:600});
+        }
+      })
+    });
+
+    /* accessibility: keyboard quick keys */
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === '1') showTab('youtube');
+      if(e.key === '2') showTab('instagram');
+      if(e.key === '3') showTab('netflix');
+      if(e.key === 'r') resetAll();
+    });
+
+    // expose addComment so Simulate uses it
+    window.addComment = addComment;
+    window.showTab = showTab;
+    window.resetAll = resetAll;
+  </script>
+</body>
+</html>
